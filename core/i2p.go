@@ -37,11 +37,24 @@ func checkMagick() {
 	// 检查系统中是否存在magick命令
 	_, err := exec.LookPath("magick")
 	if err != nil {
+		if runtime.GOOS == "windows" {
+			// Windows 下未找到 magick 时直接调用 winget 安装 ImageMagick
+			log.Println("未找到magick命令,正在通过winget安装ImageMagick...")
+			cmd := exec.Command("winget", "install", "--id", "ImageMagick.Q16-HDRI")
+			cmd.Stdout = os.Stdout
+			cmd.Stderr = os.Stderr
+			if err = cmd.Run(); err != nil {
+				log.Fatalf("winget安装ImageMagick失败: %v,请手动访问https://imagemagick.org/script/download.php#windows安装", err)
+			}
+			if _, err = exec.LookPath("magick"); err != nil {
+				log.Fatal("ImageMagick已安装,但当前进程尚未加载新的PATH,请重新启动程序")
+			}
+			log.Println("检测到magick命令,程序正常启动")
+			return
+		}
 		switch runtime.GOOS {
 		case "darwin":
 			log.Println("https://imagemagick.org/script/download.php#macos")
-		case "windows":
-			log.Println("https://imagemagick.org/script/download.php#windows")
 		case "linux":
 			log.Println("https://imagemagick.org/script/download.php#linux")
 		default:
